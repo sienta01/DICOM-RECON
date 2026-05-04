@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+exported_videos/
+*.mp4
+*.avi
+*.mov
