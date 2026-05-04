@@ -1,14 +1,26 @@
-# DICOM Video Exporter version 1.0.0
+# DICOM Video Exporter version 1.0.1
 
 Export a DICOM folder into one MP4 video per DICOM image series. This keeps common MRI sequences such as T1, T2, FLAIR, DWI, and ADC separated by their DICOM `SeriesInstanceUID`.
 
 ## Install
+
+**Windows (PowerShell):**
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
+
+**macOS / Linux:**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+> On macOS with Homebrew Python, you may also need: `brew install python-tk`
 
 ## Desktop app
 
@@ -95,12 +107,13 @@ By default, all subfolders are scanned. Use `--no-recursive` to limit scanning t
 
 ## How It Groups Videos
 
-Each output video is one DICOM series, identified by `SeriesInstanceUID`. The filename uses available metadata such as:
+Each output video is one DICOM series, identified by `SeriesInstanceUID`. The filename follows the pattern:
 
-- `PatientID`
-- `SeriesNumber`
-- `SeriesDescription`
-- `ProtocolName`
+```
+{PatientName}_{InstitutionName}_{StudyDate}_{SeriesDescription}.mp4
+```
+
+Each part is included only when the corresponding DICOM tag is present. Special characters are replaced with underscores.
 
 Slices are sorted using `ImagePositionPatient` and `ImageOrientationPatient` when available, then fall back to `SliceLocation`, `InstanceNumber`, and filename.
 

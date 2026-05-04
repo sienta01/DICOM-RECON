@@ -1,4 +1,4 @@
-# DICOM Video Exporter version 1.0.0
+# DICOM Video Exporter version 1.0.1
 # Author: https://github.com/sienta01
 # Update Date: 2026.05.04
 
@@ -56,12 +56,17 @@ class DicomSeries:
     images: list[DicomImageRef] = field(default_factory=list)
 
     @property
+    # filename settings
     def output_stem(self) -> str:
         parts = []
-        if self.patient_id:
-            parts.append(self.patient_id)
-        if self.series_number:
-            parts.append(f"series_{self.series_number}")
+        if self.modality:
+            parts.append(self.modality)
+        if self.patient_name:
+            parts.append(self.patient_name)
+        if self.institution_name:
+            parts.append(self.institution_name)
+        if self.study_date:
+            parts.append(format_dicom_date(self.study_date))
         parts.append(self.label or "dicom_series")
         return sanitize_filename("_".join(parts))
 
