@@ -1,6 +1,6 @@
-# DICOM Video Exporter version 1.0.1
+# DICOM Video Exporter version 2.1.1
 
-Export a DICOM folder into one MP4 video per DICOM image series. This keeps common MRI sequences such as T1, T2, FLAIR, DWI, and ADC separated by their DICOM `SeriesInstanceUID`.
+Export a DICOM folder into one MOV video per DICOM image series. This keeps common MRI sequences such as T1, T2, FLAIR, DWI, and ADC separated by their DICOM `SeriesInstanceUID`.
 
 ## Install
 
@@ -99,7 +99,7 @@ Skip any series with fewer than this many DICOM files. Default is `2`. Set to `1
 
 ### Overwrite (`--overwrite`)
 
-By default, existing MP4 files are skipped. Pass `--overwrite` to re-export and replace them.
+By default, existing MOV files are skipped. Pass `--overwrite` to re-export and replace them.
 
 ### Recursive Scanning (default: on)
 
@@ -110,7 +110,7 @@ By default, all subfolders are scanned. Use `--no-recursive` to limit scanning t
 Each output video is one DICOM series, identified by `SeriesInstanceUID`. The filename follows the pattern:
 
 ```
-{PatientName}_{InstitutionName}_{StudyDate}_{SeriesDescription}.mp4
+{PatientName}_{InstitutionName}_{StudyDate}_{SeriesDescription}.mov
 ```
 
 Each part is included only when the corresponding DICOM tag is present. Special characters are replaced with underscores.
@@ -119,7 +119,7 @@ Slices are sorted using `ImagePositionPatient` and `ImageOrientationPatient` whe
 
 ## Notes
 
-- MP4 export uses `imageio-ffmpeg` with H.264 (`yuv420p` pixel format for broad compatibility).
+- MOV export uses `imageio-ffmpeg` with H.264 (`yuv420p` pixel format for broad compatibility).
 - DICOM files without image pixels are skipped.
 - Unsupported or unreadable DICOM files are skipped and reported in the log.
 - This is intended for visual review/export, not diagnostic-quality post-processing.

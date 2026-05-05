@@ -1,6 +1,6 @@
-# DICOM Video Exporter version 1.0.1
+# DICOM Video Exporter version 2.1.1
 # Author: https://github.com/sienta01
-# Update Date: 2026.05.04
+# Update Date: 2026.05.05
 
 from __future__ import annotations
 
@@ -292,10 +292,42 @@ def load_series_frames(series: DicomSeries, use_dicom_window: bool) -> tuple[lis
     return frames, is_color
 
 
+def _unify_frame_shapes(frames: list[np.ndarray]) -> list[np.ndarray]:
+    """Resize all 2-D frames to the most common (height, width) via crop/pad."""
+    if not frames:
+        return frames
+
+    shapes = [f.shape[:2] for f in frames]
+    if len(set(shapes)) == 1:
+        return frames  # already uniform
+
+    # Pick the most common shape as target
+    from collections import Counter
+    target_h, target_w = Counter(shapes).most_common(1)[0][0]
+    LOGGER.debug("Unifying frame shapes to (%d, %d); %d unique shapes detected",
+                 target_h, target_w, len(set(shapes)))
+
+    unified: list[np.ndarray] = []
+    for frame in frames:
+        h, w = frame.shape[:2]
+        if (h, w) == (target_h, target_w):
+            unified.append(frame)
+            continue
+        # Crop or zero-pad to target size
+        shape = (target_h, target_w) if frame.ndim == 2 else (target_h, target_w, frame.shape[2])
+        new = np.zeros(shape, dtype=frame.dtype)
+        copy_h = min(h, target_h)
+        copy_w = min(w, target_w)
+        new[:copy_h, :copy_w] = frame[:copy_h, :copy_w]
+        unified.append(new)
+    return unified
+
+
 def normalize_grayscale_frames(frames: list[np.ndarray], percentile_clip: tuple[float, float]) -> list[np.ndarray]:
     if not frames:
         return []
 
+    frames = _unify_frame_shapes(frames)
     stack = np.stack([np.asarray(frame, dtype=np.float32) for frame in frames], axis=0)
     lower, upper = np.percentile(stack[np.isfinite(stack)], percentile_clip)
     if not np.isfinite(lower) or not np.isfinite(upper) or upper <= lower:
@@ -470,7 +502,7 @@ def export_series_to_video(
     percentile_clip: tuple[float, float],
     overlay: bool = True,
 ) -> Path | None:
-    output_path = output_dir / f"{series.output_stem}.mp4"
+    output_path = output_dir / f"{series.output_stem}.mov"
     if output_path.exists() and not overwrite:
         LOGGER.info("Skipping existing output: %s", output_path)
         return output_path
@@ -499,6 +531,7 @@ def export_series_to_video(
         codec="libx264",
         quality=8,
         macro_block_size=1,
+        format="FFMPEG",
         ffmpeg_params=["-pix_fmt", "yuv420p"],
     ) as writer:
         for frame in frames:
@@ -570,13 +603,13 @@ def print_series_summary(series_list: list[DicomSeries]) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Export a DICOM folder into one MP4 video per DICOM series/sequence."
+        description="Export a DICOM folder into one MOV video per DICOM series/sequence."
     )
     parser.add_argument("input", nargs="?", type=Path, help="DICOM file or folder to scan.")
     parser.add_argument("-o", "--output", type=Path, default=Path("exported_videos"))
     parser.add_argument("--fps", type=float, default=8, help="Video frames per second.")
     parser.add_argument("--no-recursive", action="store_true", help="Only scan the top-level input folder.")
-    parser.add_argument("--overwrite", action="store_true", help="Replace existing MP4 files.")
+    parser.add_argument("--overwrite", action="store_true", help="Replace existing MOV files.")
     parser.add_argument(
         "--use-dicom-window",
         action="store_true",
